@@ -79,6 +79,7 @@ h2{margin:0 0 14px;font-size:20px}
   grid-template-columns:340px 1fr 340px;grid-template-rows:auto 1fr}
 .sheet .top{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
 .sheet .top .title{font-size:22px;font-weight:800}
+.sheet .top .left-t{font-size:18px;font-weight:700;padding:4px 14px;white-space:nowrap}
 .col{overflow:auto;padding:14px}
 .col.left{border-right:1px solid var(--line)}
 .col.right{border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)}
@@ -811,7 +812,7 @@ function renderSheet() {
       <button class="btn small" onclick="closeSheet()">← フロアへ</button>
       <div class="title">${esc(cur)}番</div>
       <span class="tag">${v.guests}名</span><span class="tag">${hm(v.start)}〜 経過${dur(el)}</span>
-      ${v.stopAt ? `<span class="tag gold">会計のやり直し中・時計は停止</span><button class="btn small" onclick="resumeClock()">時計を動かす</button>` : left < 0 ? `<span class="tag red">セット終了から${dur(-left)}超過</span>` : `<span class="tag ${soon(left) ? 'gold' : 'green'}">残り${dur(left)}</span>`}
+      ${v.stopAt ? `<span class="tag gold">会計のやり直し中・時計は停止</span><button class="btn small" onclick="resumeClock()">時計を動かす</button>` : left < 0 ? `<span class="tag red left-t">セット終了から${dur(-left)}超過</span>` : `<span class="tag ${soon(left) ? 'gold' : 'green'} left-t">残り${dur(left)}</span>`}
       <div style="margin-left:auto;display:flex;gap:8px">
         <button class="btn small" onclick="editMemo()">メモ</button>
         <button class="btn small" onclick="editDisc()">割引</button>
