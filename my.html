@@ -249,7 +249,8 @@ try { staff = localStorage.getItem('nightpos-my-staff') || '店長'; } catch {}
 const DEFAULT_SETTINGS = { cardFee: 10, shopName: 'Club Lumière（架空）', setMin: 60, setPrice: 5000, extMin: 30, extPrice: 3000,
   hon: 3000, jonai: 2000, svc: 20, tax: 10,
   // 店舗のルール
-  dayStart: 8, set2From: 0, set2Price: 7000, vipCharge: 0, douhan: 0, autoExt: 0, extWarn: 10, svcTaxed: 1, round: 'round', roundUnit: 1 }; // 給与の金額やルールは pay/rates（管理者だけ）
+  dayStart: 8, set2From: 0, set2Price: 7000, vipCharge: 0, douhan: 0, autoExt: 0, extWarn: 10, svcTaxed: 1, round: 'round', roundUnit: 1,
+  champShare: 0 }; // テーブルに付いたシャンパンのバック（0＝付けない／1＝注文したとき席にいたキャストで均等に分ける） // 給与の金額やルールは pay/rates（管理者だけ）
 const DEFAULT_TABLES = ['1','2','3','4','5','6','7','8','VIP1','VIP2'];
 function seed() {
   const casts = [
@@ -443,7 +444,10 @@ function castStats(visits) {
   const st = S.settings, m = {};
   const g = id => (m[id] ??= { drink: 0, champ: 0, champAmt: 0, hon: 0, jonai: 0, sales: 0 });
   for (const v of visits) {
-    for (const i of v.items || []) if (i.castId) {
+    for (const i of v.items || []) if (i.share && i.share.length) { // テーブルのシャンパンを分ける：端数は先頭の人から1円ずつ。本数は数えない
+      const a = i.price * i.qty, n = i.share.length, b = Math.floor(a / n);
+      i.share.forEach((id, k) => { const s = g(id), x = b + (k < a - b * n ? 1 : 0); s.sales += x; s.champAmt += x; });
+    } else if (i.castId) {
       const s = g(i.castId); s.sales += i.price * i.qty;
       if (i.cat === 'cast') s.drink += i.qty;
       if (i.cat === 'champ') { s.champ += i.qty; s.champAmt += i.price * i.qty; }
@@ -462,7 +466,7 @@ function renderNav() {
   $('#staffBtn').textContent = '入力者：' + staff;
   $('#nav').innerHTML = Object.entries(VIEWS).map(([k, t]) => `<button class="${k === view ? 'on' : ''}" onclick="go('${k}')">${k === 'payroll' ? '🔒 ' : ''}${t}</button>`).join('');
 }
-function go(v) { if (v !== 'payroll' && payUnlocked) { payUnlocked = false; clearTimeout(window._lock); } view = v; render(); }
+function go(v) { if (v !== 'payroll' && payUnlocked) { payUnlocked = false; clearTimeout(window._lock); } view = v; daySel = null; render(); }
 function render() {
   renderNav();
   if (mode === 'loading') { $('#main').innerHTML = '<p class="muted">共有データを読み込んでいます…</p>'; return; }
@@ -778,6 +782,8 @@ function doStart(t) {
 let cur = null, drinkId = null;
 function openSheet(t) { cur = t; renderSheet(); }
 const seated = v => (v.seated || []).filter(id => S.casts.some(c => c.id === id));
+const itemWho = (i, nm = castName) => i.castId ? nm(i.castId) : i.share && i.share.length ? `テーブル（${i.share.map(nm).join('・')}で分ける）` : i.cat === 'champ' ? 'テーブル' : '';
+const tableChamp = V => V.reduce((a, v) => a + (v.items || []).filter(i => i.cat === 'champ' && !i.castId).reduce((b, i) => b + i.qty, 0), 0);
 const drinkCount = (v, id) => v.items.filter(i => i.castId === id && i.cat === 'cast').reduce((a, i) => a + i.qty, 0);
 const castMenus = () => S.menu.filter(m => m.cat === 'cast');
 const seatOf = id => Object.values(S.open).find(v => seated(v).includes(id));
@@ -792,12 +798,12 @@ function renderSheet() {
   const seats = seated(v), exBtns = extras().filter(x => x.kind === 'button'), exMemos = extras().filter(x => x.kind === 'memo' && x.text);
   const byCat = Object.keys(CATS).map(k => {
     const ms = S.menu.filter(m => m.cat === k); if (!ms.length) return '';
-    return `<div class="cat-title">${CATS[k]}${k === 'cast' || k === 'champ' ? '<span class="muted" style="font-weight:400;font-size:13px">（押すとキャストを選びます）</span>' : ''}</div>
+    return `<div class="cat-title">${CATS[k]}${k === 'cast' || k === 'champ' ? `<span class="muted" style="font-weight:400;font-size:13px">（押すとキャスト${k === 'champ' ? 'かテーブル' : ''}を選びます）</span>` : ''}</div>
       <div class="menu-grid">${ms.map(m => `<button class="menu-btn ${k}" onclick="addItem('${esc(m.id)}')"><div>${esc(m.name)}</div><div class="p">${yen(m.price)}${stLabel(m.id)}</div></button>`).join('')}</div>`;
   }).join('');
   const rows = [
     ...v.noms.map((n, i) => ({ t: n.t, n: n.type, c: castName(n.castId), by: n.by, p: nomPrice(n.type), del: `delNom(${i})` })),
-    ...v.items.map((it, i) => ({ t: it.t, n: it.name + (it.qty > 1 ? ' ×' + it.qty : ''), c: it.castId ? castName(it.castId) : '', by: it.by, p: it.price * it.qty, del: `delItem(${i})` }))
+    ...v.items.map((it, i) => ({ t: it.t, n: it.name + (it.qty > 1 ? ' ×' + it.qty : ''), c: itemWho(it), by: it.by, p: it.price * it.qty, del: `delItem(${i})` }))
   ].sort((a, b) => a.t - b.t);
   const keep = ['.sheet', '.col.left', '.col.mid', '.col.right', '.slip'].map(q => [q, $('#layer ' + q)?.scrollTop || 0]); // 押しても見ていた場所のまま
   $('#layer').innerHTML = `<div class="sheet">
@@ -878,10 +884,10 @@ function saveDisc() { const v = S.open[cur], amt = Math.max(0, Math.round(+$('#d
   if (v) { if (amt) v.disc = { amt, why: $('#d_why').value.trim(), by: staff }; else delete v.disc; save('open/' + pkey(cur)); } closeModal(); renderSheet(); }
 function addExItem(id) { const x = extras().find(y => y.id === id); if (!x) return renderSheet(); pushItem({ id: x.id, name: x.name, price: +x.amt || 0, cat: 'other' }, null); save('open/' + pkey(cur)); renderSheet(); toast(`${x.name} を追加`); }
 function setDrink(id) { drinkId = id; renderSheet(); }
-function pushItem(m, castId) {
+function pushItem(m, castId, share) {
   const v = S.open[cur], last = v.items[v.items.length - 1];
-  if (last && last.menuId === m.id && last.castId === castId && last.by === staff && Date.now() - last.t < 60000) { last.qty++; last.t = Date.now(); } // 続けて押した分は1行にまとめる
-  else v.items.push({ menuId: m.id, name: m.name, price: m.price, cat: m.cat, qty: 1, castId, t: Date.now(), by: staff });
+  if (last && last.menuId === m.id && last.castId === castId && String(last.share || '') === String(share || '') && last.by === staff && Date.now() - last.t < 60000) { last.qty++; last.t = Date.now(); } // 続けて押した分は1行にまとめる
+  else v.items.push({ menuId: m.id, name: m.name, price: m.price, cat: m.cat, qty: 1, castId, ...(share ? { share } : {}), t: Date.now(), by: staff });
 }
 function plusDrink(id) {
   const m = castMenus().find(x => x.id === drinkId); if (!m) return toast('「料金・設定」でキャストドリンクのメニューを作ってください');
@@ -895,11 +901,11 @@ function minusDrink(id) {
   save('open/' + pkey(cur)); renderSheet(); toast(`${castName(id)} ${it.name} −1杯（計${drinkCount(v, id)}杯）`);
 }
 // キャストを選ぶ画面（着いているキャストを先頭に）
-function castPicker(title, fn, onlyDuty) {
+function castPicker(title, fn, extra = '') {
   const v = S.open[cur], st = seated(v);
   const list = [...st.map(id => S.casts.find(c => c.id === id)), ...onDuty().filter(c => !st.includes(c.id))].filter(Boolean);
   window._pick = id => { closeModal(); fn(id); };
-  modal(`<h3>${title}</h3>
+  modal(`<h3>${title}</h3>${extra}
     <div class="chips">${list.map(c => { const at = seatOf(c.id);
       return `<button class="chip" onclick="_pick('${esc(c.id)}')">${esc(c.name)}<span class="muted" style="font-size:12px"> ${st.includes(c.id) ? '着席中' : at ? esc(at.table) + '番' : '空き'}</span></button>`; }).join('') || '<span class="muted">出勤中のキャストがいません。「キャスト在籍」で出勤を押してください。</span>'}</div>
     <div class="row"><button class="btn" onclick="closeModal()">やめる</button></div>`);
@@ -917,7 +923,9 @@ function unseat(id) { const v = S.open[cur]; v.seated = seated(v).filter(x => x 
 function addItem(mid) {
   const m = S.menu.find(x => x.id === mid);
   if (m.cat === 'cast' || m.cat === 'champ')
-    return castPicker(`${esc(m.name)} は誰の分？`, id => { const p = seatCast(id) || []; pushItem(m, id); save(...new Set(['open/' + pkey(cur), ...p])); renderSheet(); toast(`${m.name}（${castName(id)}）を追加`); });
+    return castPicker(`${esc(m.name)} は誰の分？`, id => {
+      if (id === '@table') { const st = seated(S.open[cur]), share = +S.settings.champShare && st.length ? [...st] : null; pushItem(m, null, share); save('open/' + pkey(cur)); renderSheet(); return toast(`${m.name}（テーブル）を追加${share ? `。${share.length}名で分けます` : ''}`); }
+      const p = seatCast(id) || []; pushItem(m, id); save(...new Set(['open/' + pkey(cur), ...p])); renderSheet(); toast(`${m.name}（${castName(id)}）を追加`); }, m.cat === 'champ' ? `<button class="btn" style="width:100%;margin-bottom:12px;padding:14px" onclick="_pick('@table')">テーブルに付ける（キャストなし）<div class="muted" style="font-size:12px;font-weight:400">${+S.settings.champShare ? 'バックは、今この席にいるキャストで均等に分けます' : 'お店の売上だけに入り、バックは付きません'}</div></button>` : '');
   pushItem(m, null); save('open/' + pkey(cur)); renderSheet(); toast(`${m.name} を追加`);
 }
 function delItem(i) { const v = S.open[cur], it = v.items[i];
@@ -1035,15 +1043,60 @@ function reopen(id, t) {
   o.ext = v.extN ?? v.ext;
   S.open[t] = o; S.closed = S.closed.filter(x => x.id !== id); save('open/' + pkey(t), 'closed/' + id); go('floor'); openSheet(t); toast('会計を取り消しました');
 }
-function showSlip(id) {
-  const v = S.closed.find(x => x.id === id); if (!v) return;
-  const L = (n, p) => `<div class="slip-row"><span class="n">${n}</span><span class="yen">${yen(p)}</span></div>`;
-  modal(`<h3>${esc(v.table)}番 ${hm(v.start)}〜${hm(v.end)}</h3>${v.memo ? `<p class="muted">${esc(v.memo)}</p>` : ''}
-    ${L(`セット ${v.guests}名`, v.setAmt)}${v.extAmt ? L(`延長 ${v.extN ?? v.ext}回`, v.extAmt) : ''}${v.nomAmt ? L('指名　' + v.noms.map(n => esc(castName(n.castId)) + '（' + esc(n.type) + '）').join('、'), v.nomAmt) : ''}${v.vipAmt ? L('VIP席料', v.vipAmt) : ''}${(v.exList || []).map(x => L(esc(x.name), x.amt)).join('')}
-    ${v.items.map(i => L(`${esc(i.name)} ×${i.qty}${i.castId ? '（' + esc(castName(i.castId)) + '）' : ''}`, i.price * i.qty)).join('')}
-    ${L('サービス料・税・端数', (v.svc || 0) + (v.tax || 0) + (v.adj || 0))}${v.discAmt ? L('割引 ' + esc(v.disc && v.disc.why), -v.discAmt) : ''}${v.cardFee ? L('カード手数料', v.cardFee) : ''}
-    <div class="totals"><div class="grand"><span>合計</span><span>${yen(v.total)}</span></div><div><span>${esc(payLabel(v))}</span><span>${v.payInfo && v.payInfo.got ? `お預かり ${yen(v.payInfo.got)}・お釣り ${yen(v.payInfo.got - v.payInfo.cash)}` : ''}</span></div></div>
-    <div class="row"><button class="btn red" onclick="closeModal();reopenAsk('${esc(id)}')">会計を取り消す</button><button class="btn" onclick="closeModal()">閉じる</button></div>`);
+function showSlip(id, date) {
+  const h = date && S.history.find(x => x.date === date), v = (h ? slipList(h) : S.closed).find(x => x.id === id), nm = h ? nameIn(h) : castName; if (!v) return;
+  const L = (n, p, c) => `<div class="slip-row"><span class="n">${n}${c ? `<div class="c">${c}</div>` : ''}</span><span class="yen">${yen(p)}</span></div>`;
+  const by = x => [x.t ? hm(x.t) : '', x.by ? '入力：' + esc(x.by) : ''].filter(Boolean).join('　'), rest = (v.svc || 0) + (v.tax || 0) + (v.adj || 0);
+  modal(`<h3>${esc(v.table)}番 ${tmOf(v.start)}〜${tmOf(v.end)}${h ? `<span class="muted" style="font-size:14px;margin-left:10px">${esc(date)}</span>` : ''}</h3>${v.memo ? `<p class="muted">${esc(v.memo)}</p>` : ''}
+    ${L(`セット ${v.guests}名`, v.setAmt, v.by ? '案内：' + esc(v.by) : '')}${v.extAmt ? L(`延長${v.extN ?? v.ext ? ` ${v.extN ?? v.ext}回` : ''}`, v.extAmt) : ''}${v.noms.map(n => L(`${esc(n.type)}　${esc(nm(n.castId))}`, n.price ?? nomPrice(n.type), by(n))).join('')}${v.vipAmt ? L('VIP席料', v.vipAmt) : ''}${(v.exList || []).map(x => L(esc(x.name), x.amt)).join('')}
+    ${v.items.map(i => { const w = i.who ?? itemWho(i, nm); return L(`${esc(i.name)} ×${i.qty}${w ? '　' + esc(w) : ''}`, i.price * i.qty, by(i)); }).join('')}
+    ${L('サービス料・税・端数', rest)}${v.discAmt ? L('割引 ' + esc((v.disc && v.disc.why) || ''), -v.discAmt) : ''}${v.cardFee ? L('カード手数料', v.cardFee) : ''}
+    <div class="totals"><div class="grand"><span>合計</span><span>${yen(v.total)}</span></div><div><span>${esc(v.payText || payLabel(v))}${v.cashier ? '　会計：' + esc(v.cashier) : ''}</span><span>${v.payInfo && v.payInfo.got ? `お預かり ${yen(v.payInfo.got)}・お釣り ${yen(v.payInfo.got - v.payInfo.cash)}` : ''}</span></div></div>
+    <div class="row">${h ? '<span class="muted" style="font-size:13px;margin-right:auto;align-self:center">締めた日の伝票は、見るだけです</span>' : `<button class="btn red" onclick="closeModal();reopenAsk('${esc(id)}')">会計を取り消す</button>`}<button class="btn" onclick="closeModal()">閉じる</button></div>`);
+}
+
+/* ---------- 過去の営業日の伝票（見るだけ） ----------
+   締めたときに、伝票（slips）と、そのときの名前（names）を営業日ごとに残す。それより前に締めた日は、残してある CSV から読む */
+let daySel = null;
+const tmOf = x => typeof x === 'number' ? hm(x) : x || '';
+const nameIn = h => id => (h.names || {})[id] || castName(id);
+const slipsOf = V => V.map(v => { const x = JSON.parse(JSON.stringify(v)); delete x.seated; delete x.seatAt; for (const n of x.noms) n.price = nomPrice(n.type); return x; });
+const namesOf = V => Object.fromEntries(V.flatMap(v => [...v.noms.map(n => n.castId), ...v.items.flatMap(i => [i.castId, ...(i.share || [])])]).filter(Boolean).map(id => [id, castName(id)]));
+const lastDay = () => S.history.map(h => h.date).sort().pop() || '';
+function slipList(h) {
+  if (h.slips) return h.slips; if (!h.csv) return [];
+  const R = []; let row = []; h.csv.replace(/"((?:[^"]|"")*)"(,|\r\n|$)/g, (m, x, e) => { row.push(x.replace(/""/g, '"')); if (e !== ',') { R.push(row); row = []; } return ''; });
+  const H = R.shift() || [], out = []; let last = '';
+  for (const q of R) { const g = k => q[H.indexOf(k)] ?? '', n = k => +g(k) || 0, key = q.slice(0, H.indexOf('品目')).join('|');
+    if (key !== last) { last = key; out.push({ id: 'csv' + out.length, table: g('卓'), start: g('開始'), end: g('終了'), guests: n('人数'), setAmt: n('セット'), extAmt: n('延長'), nomAmt: n('指名'), svc: n('サービス料'), tax: n('税'), total: n('合計'), cardFee: n('カード手数料'), discAmt: n('割引'), memo: g('メモ'), payText: g('支払い'), noms: [], items: [] }); }
+    const v = out[out.length - 1], name = g('品目'); if (!name) continue;
+    if (['本指名', '場内指名', '同伴'].includes(name)) v.noms.push({ type: name, castId: g('キャスト'), price: n('単価'), by: g('入力者') });
+    else v.items.push({ name, who: g('キャスト'), price: n('単価'), qty: n('数量'), by: g('入力者') }); }
+  for (const v of out) { const x = v.setAmt + v.extAmt + v.nomAmt + v.items.reduce((a, i) => a + i.price * i.qty, 0) + v.svc + v.tax - v.discAmt + v.cardFee; v.adj = v.total - x; }
+  return out;
+}
+function openDay(date) { if (date === S.bizDate && !S.history.some(h => h.date === date)) return go('report'); go('month'); daySel = date; renderDay(); window.scrollTo(0, 0); }
+function closeDaySel() { if (daySel) monthSel = daySel.slice(0, 7); daySel = null; renderMonth(); }
+function renderDay() {
+  const h = S.history.find(x => x.date === daySel); if (!h) { daySel = null; return renderMonth(); }
+  const days = S.history.map(x => x.date).sort(), i = days.indexOf(h.date), V = slipList(h), nm = nameIn(h), P = h.pays, d = new Date(h.date + 'T12:00'), sales = castSalesOfDay(h);
+  const cast = Object.entries(h.cs || {}).filter(([id, c]) => sales[id] || c.drink || c.champ || c.hon || c.jonai).sort((a, b) => (sales[b[0]] || 0) - (sales[a[0]] || 0));
+  const mv = (t, x) => `<button class="btn" ${x ? `onclick="openDay('${esc(x)}')"` : 'disabled style="opacity:.4"'}>${t}</button>`;
+  $('#main').innerHTML = `
+    <div class="toolbar"><button class="btn" onclick="closeDaySel()">売上管理に戻る</button><h2 style="margin:0">${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）の伝票</h2><span class="tag">締め済み・見るだけ</span>
+      <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${mv('‹ 前の営業日', days[i - 1])}${mv('次の営業日 ›', days[i + 1])}</span></div>
+    <div class="cards">
+      <div class="card"><div class="k">売上合計</div><div class="v yen">${yen(h.total)}</div></div>
+      <div class="card"><div class="k">組数／客数</div><div class="v">${h.count ?? 0}組 ${h.guests ?? 0}名</div></div>
+      <div class="card"><div class="k">現金／カード／電子マネー・QR</div><div class="v" style="font-size:16px">${P ? `${yen(P.現金)}<br>${yen(P.カード)}／${yen(P.その他)}` : '記録がありません'}</div></div>
+      <div class="card"><div class="k">メモ</div><div style="margin:4px 0 8px">${h.note ? esc(h.note) : '<span class="muted">なし</span>'}</div><button class="btn small" onclick="editNote('${esc(h.date)}')">メモを書く</button></div>
+    </div>
+    <div class="toolbar" style="margin:18px 0 8px"><div class="cat-title" style="margin:0">伝票${V.length ? '<span class="muted" style="font-size:13px;font-weight:400">（卓を押すと、中身が見られます）</span>' : ''}</div>${V.length ? `<button class="btn small" style="margin-left:auto" onclick="exportCSV('${esc(h.date)}')">Excel用にコピー（CSV）</button>` : ''}</div>
+    <div style="overflow-x:auto"><table class="list"><tr><th>卓</th><th>時間</th><th class="r">人数</th><th>指名</th><th>支払い</th><th class="r">合計</th></tr>
+      ${V.map(v => `<tr><td><button class="btn small" style="white-space:nowrap" onclick="showSlip('${esc(v.id)}','${esc(h.date)}')">${esc(v.table)}番 ›</button></td><td style="white-space:nowrap">${tmOf(v.start)}〜${tmOf(v.end)}</td><td class="r">${v.guests}</td><td>${v.noms.map(n => esc(nm(n.castId))).join('、') || '—'}</td><td>${esc(v.payText || payLabel(v))}</td><td class="r yen">${yen(v.total)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">この日は、伝票の中身が残っていません（合計だけの記録です）。</td></tr>'}
+    </table></div>
+    ${cast.length ? `<div class="cat-title">キャスト別</div><div style="overflow-x:auto"><table class="list"><tr><th>源氏名</th><th class="r">ドリンク</th><th class="r">シャンパン</th><th class="r">本/場</th><th class="r">売上</th></tr>
+      ${cast.map(([id, c]) => `<tr><td>${esc(nm(id))}</td><td class="r">${c.drink || 0}</td><td class="r">${c.champ || 0}</td><td class="r">${c.hon || 0}/${c.jonai || 0}</td><td class="r yen">${yen(sales[id] || 0)}</td></tr>`).join('')}</table></div>` : ''}`;
 }
 
 /* ---------- 在庫管理 ----------
@@ -1262,7 +1315,8 @@ function renderReport() {
   const ri = (k, label, val, fn) => `<label>${label}<input type="number" inputmode="numeric" value="${val ?? ''}" onchange="${fn}('${k}',this.value)"></label>`;
   $('#main').innerHTML = `
     <div class="toolbar"><h2 style="margin:0">本日の集計（営業日 ${esc(S.bizDate)}）</h2>
-      <button class="btn" style="margin-left:auto" onclick="exportCSV()">Excel用にコピー（CSV）</button>
+      ${S.history.length ? `<button class="btn" style="margin-left:auto" onclick="openDay('${esc(lastDay())}')">前の営業日を見る</button>` : ''}
+      <button class="btn" ${S.history.length ? '' : 'style="margin-left:auto"'} onclick="exportCSV()">Excel用にコピー（CSV）</button>
       <button class="btn red" onclick="closeDay()">締め（営業終了）</button></div>
     ${Object.keys(S.open).length ? `<p style="color:var(--red)">まだ会計していない席が${Object.keys(S.open).length}組あります。集計は会計済みの分だけです。</p>` : ''}
     <div class="cards">
@@ -1291,21 +1345,21 @@ function renderReport() {
     <table class="list"><tr><th>卓</th><th>時間</th><th class="r">人数</th><th>指名</th><th>支払い</th><th>会計した人</th><th class="r">合計</th><th></th></tr>
       ${V.map(v => `<tr><td>${esc(v.table)}</td><td>${hm(v.start)}〜${hm(v.end)}</td><td class="r">${v.guests}</td><td>${v.noms.map(n => esc(castName(n.castId))).join('、') || '—'}</td><td>${esc(payLabel(v))}</td><td>${esc(v.cashier || '—')}</td><td class="r">${yen(v.total)}</td><td class="r"><button class="btn small" onclick="showSlip('${esc(v.id)}')">見る・取り消す</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">まだ会計済みの伝票はありません</td></tr>'}
     </table>
-    ${S.history.length ? `<div class="cat-title">過去の営業日</div><table class="list"><tr><th>営業日</th><th class="r">組数</th><th class="r">客数</th><th class="r">売上</th></tr>
-      ${S.history.slice().reverse().map(h => `<tr><td>${esc(h.date)}</td><td class="r">${h.count ?? 0}</td><td class="r">${h.guests ?? 0}</td><td class="r">${yen(h.total)}</td></tr>`).join('')}</table>` : ''}`;
+    ${S.history.length ? `<div class="cat-title">過去の営業日</div><table class="list"><tr><th>営業日</th><th class="r">組数</th><th class="r">客数</th><th class="r">売上</th><th></th></tr>
+      ${S.history.slice().reverse().map(h => `<tr><td>${esc(h.date)}</td><td class="r">${h.count ?? 0}</td><td class="r">${h.guests ?? 0}</td><td class="r">${yen(h.total)}</td><td class="r"><button class="btn small" onclick="openDay('${esc(h.date)}')">伝票を見る</button></td></tr>`).join('')}</table>` : ''}`;
 }
-function csvText() {
+function csvText(V = S.closed, date = S.bizDate, nm = castName) {
   const rows = [['営業日','卓','開始','終了','人数','セット','延長','指名','飲食','小計','サービス料','税','合計','支払い','カード手数料','品目','キャスト','単価','数量','入力者','割引','メモ']];
-  for (const v of S.closed) {
-    const base = [S.bizDate, v.table, hm(v.start), hm(v.end), v.guests, v.setAmt, v.extAmt, v.nomAmt, v.itemAmt, v.sub, v.svc, v.tax, v.total, payLabel(v), v.cardFee || 0];
-    const lines = [...v.noms.map(n => [n.type, castName(n.castId), nomPrice(n.type), 1, n.by || '']),
-                   ...v.items.map(i => [i.name, i.castId ? castName(i.castId) : '', i.price, i.qty, i.by || ''])];
+  for (const v of V) {
+    const base = [date, v.table, tmOf(v.start), tmOf(v.end), v.guests, v.setAmt, v.extAmt, v.nomAmt, v.itemAmt, v.sub, v.svc, v.tax, v.total, payLabel(v), v.cardFee || 0];
+    const lines = [...v.noms.map(n => [n.type, nm(n.castId), n.price ?? nomPrice(n.type), 1, n.by || '']),
+                   ...v.items.map(i => [i.name, itemWho(i, nm), i.price, i.qty, i.by || ''])];
     if (!lines.length) rows.push([...base, '', '', '', '', '', v.discAmt || 0, v.memo || '']); else lines.forEach(l => rows.push([...base, ...l, v.discAmt || 0, v.memo || '']));
   }
   return rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
 }
-async function exportCSV() {
-  const text = csvText();
+async function exportCSV(date) {
+  const h = date && S.history.find(x => x.date === date), text = h ? (h.slips ? csvText(h.slips, date, nameIn(h)) : h.csv) : csvText();
   try { await navigator.clipboard.writeText(text); toast('コピーしました。Excelに貼り付けてください'); }
   catch { modal(`<h3>CSV（全部選んでコピーしてください）</h3><textarea rows="12" style="font-size:12px" onfocus="this.select()">${esc(text)}</textarea><div class="row"><button class="btn" onclick="closeModal()">閉じる</button></div>`); }
 }
@@ -1315,7 +1369,7 @@ function closeDay() {
   ask(`営業日 ${esc(S.bizDate)} を締めますか？<br><span class="muted" style="font-size:14px">今日の伝票は「過去の営業日」にまとめられ、出勤記録もリセットされます。先にCSVをコピーしておくと安心です。${g.has ? (g.diff ? `<br><b style="color:var(--red)">レジの現金が${yen(Math.abs(g.diff))}${g.diff > 0 ? '多い' : '足りない'}ままです。</b>` : '') : '<br>レジの現金をまだ数えていません。'}</span>`, '締める', () => {
     const V = S.closed, date = S.bizDate;
     S.history = S.history.filter(h => h.date !== date);
-    S.history.push({ date, count: V.length, guests: V.reduce((a, v) => a + v.guests, 0), total: V.reduce((a, v) => a + v.total, 0), csv: csvText(),
+    S.history.push({ date, count: V.length, guests: V.reduce((a, v) => a + v.guests, 0), total: V.reduce((a, v) => a + v.total, 0), slips: slipsOf(V), names: namesOf(V), tc: tableChamp(V),
       work: JSON.parse(JSON.stringify(S.att)), cs: countsOf(castStats(V)), castSales: salesOf(castStats(V)), pays: paysOf(V), note: S.dayNote || '', reg: g, closedAt: Date.now() }); // 金額は残さない（給与は管理者の画面で計算）
     const paths = ['history/' + date, ...V.map(v => 'closed/' + v.id), ...Object.keys(S.att).map(id => 'att/' + id), 'config/main'];
     for (const x of S.stock) { const u = stUsed(x); if (!u) continue; x.qty = r3((+x.qty || 0) - u); stLog(x, 'sale', -u, date + ' の締め'); paths.push('stock/' + x.id); }
@@ -1337,16 +1391,16 @@ function castSalesOfDay(h) { if (h.castSales) return h.castSales;
 let monthSel = null, rankBy = 'sales';
 const WD = ['日', '月', '火', '水', '木', '金', '土'];
 function monthDaysAll(ym) {
-  const days = S.history.filter(h => (h.date || '').startsWith(ym)).map(h => ({ date: h.date, count: h.count || 0, guests: h.guests || 0, total: h.total || 0, pays: h.pays || null, cs: h.cs || {}, sales: castSalesOfDay(h), work: h.work || {}, note: h.note || '' }));
+  const days = S.history.filter(h => (h.date || '').startsWith(ym)).map(h => ({ date: h.date, count: h.count || 0, guests: h.guests || 0, total: h.total || 0, pays: h.pays || null, cs: h.cs || {}, sales: castSalesOfDay(h), work: h.work || {}, note: h.note || '', tc: h.tc || 0 }));
   if (S.bizDate.startsWith(ym) && !days.some(d => d.date === S.bizDate)) { const V = S.closed, st = castStats(V);
-    days.push({ date: S.bizDate, today: true, count: V.length, guests: V.reduce((a, v) => a + v.guests, 0), total: V.reduce((a, v) => a + v.total, 0), pays: paysOf(V), cs: countsOf(st), sales: salesOf(st), work: S.att, note: S.dayNote || '' }); }
+    days.push({ date: S.bizDate, today: true, count: V.length, guests: V.reduce((a, v) => a + v.guests, 0), total: V.reduce((a, v) => a + v.total, 0), pays: paysOf(V), cs: countsOf(st), sales: salesOf(st), work: S.att, note: S.dayNote || '', tc: tableChamp(V) }); }
   return days.sort((a, b) => a.date < b.date ? -1 : 1);
 }
 
 /* ---------- 売上の分析（なぜ良かった・悪かったか） ---------- */
 function dayFeat(d) {
   const cs = Object.values(d.cs || {}), sum = k => cs.reduce((a, c) => a + (c[k] || 0), 0);
-  return { total: d.total, guests: d.guests, unit: d.guests ? d.total / d.guests : 0, champ: sum('champ'), hon: sum('hon'), drink: sum('drink'),
+  return { total: d.total, guests: d.guests, unit: d.guests ? d.total / d.guests : 0, champ: sum('champ') + (d.tc || 0), hon: sum('hon'), drink: sum('drink'),
     castN: Object.keys(d.work || {}).filter(id => S.casts.some(c => c.id === id)).length, wd: new Date(d.date + 'T12:00').getDay() };
 }
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
@@ -1409,6 +1463,7 @@ function saveNote(date) {
 }
 
 function renderMonth() {
+  if (daySel) return renderDay();
   const months = [...new Set([S.bizDate.slice(0, 7), ...S.history.map(h => (h.date || '').slice(0, 7))])].filter(Boolean).sort().reverse();
   const ym = monthSel && months.includes(monthSel) ? monthSel : months[0];
   const D = monthDaysAll(ym), tot = D.reduce((a, d) => a + d.total, 0), guests = D.reduce((a, d) => a + d.guests, 0), count = D.reduce((a, d) => a + d.count, 0);
@@ -1460,7 +1515,7 @@ function renderMonth() {
     <div class="two wide">
       <div><div class="cat-title">日ごとの客数・売上</div>
         <div style="overflow-x:auto"><table class="list"><tr><th>日付</th><th class="r">組数</th><th class="r">客数</th><th class="r">客単価</th><th style="min-width:150px">売上</th><th class="r">平均比</th><th>メモ</th></tr>
-        ${D.map(d => `<tr${d.today ? ' style="background:rgba(212,175,55,.08)"' : ''}><td style="white-space:nowrap">${md(d.date)}${d.today ? ' <span class="tag gold">本日・締め前</span>' : ''}</td><td class="r">${d.count}</td><td class="r">${d.guests}</td><td class="r">${d.guests ? yen(Math.round(d.total / d.guests)) : '—'}</td>
+        ${D.map(d => `<tr${d.today ? ' style="background:rgba(212,175,55,.08)"' : ''}><td style="white-space:nowrap"><button class="btn small" style="padding:3px 9px" onclick="openDay('${d.date}')">${md(d.date)} ›</button>${d.today ? ' <span class="tag gold">本日・締め前</span>' : ''}</td><td class="r">${d.count}</td><td class="r">${d.guests}</td><td class="r">${d.guests ? yen(Math.round(d.total / d.guests)) : '—'}</td>
           <td style="min-width:150px"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:40px;height:10px;background:rgba(255,255,255,.06);border-radius:5px"><div style="width:${Math.round(d.total / max * 100)}%;height:100%;background:var(--gold,#d4af37);border-radius:5px"></div></div><span class="yen" style="min-width:86px;text-align:right">${yen(d.total)}</span></div></td>
           <td class="r" style="font-size:13px">${AA && !d.today ? `<span style="color:${d.total >= AA.total ? '#6fcf97' : '#eb5757'}">${d.total >= AA.total ? '+' : ''}${Math.round((d.total / AA.total - 1) * 100)}%</span>` : ''}</td>
           <td style="font-size:12.5px;max-width:160px"><button class="btn small" style="padding:3px 8px;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis" onclick="editNote('${d.date}')">${d.note ? esc(d.note) : '📝'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">この月の営業日はまだありません</td></tr>'}
@@ -1723,6 +1778,7 @@ function settingsBody() {
         ${f('set2From','時間帯料金の開始','時（例：21。0なら使わない）')}${f('set2Price','その時間からのセット料金','円／人')}
         ${f('vipCharge','VIP席料（「VIP」が付く席）','円／組（0なら取らない）')}${f('douhan','同伴料','円（0なら使わない）')}
         <label class="full">延長の数え方<div class="chips" style="margin-top:4px">${[[0,'延長ボタンで確認してから'],[1,'時間を過ぎたら自動で加算']].map(([k,t]) => `<button class="chip ${(+st.autoExt||0) === k ? 'on' : ''}" onclick="setRule('autoExt',${k})">${t}</button>`).join('')}</div></label>
+        <label class="full">テーブルに付いたシャンパンのバック<div class="chips" style="margin-top:4px">${[[0,'付けない'],[1,'席にいるキャストで均等に分ける']].map(([k,t]) => `<button class="chip ${(+st.champShare||0) === k ? 'on' : ''}" onclick="setRule('champShare',${k})">${t}</button>`).join('')}</div></label>
         <label class="full">消費税をかける範囲<div class="chips" style="margin-top:4px">${[[1,'料金＋サービス料'],[0,'料金だけ']].map(([k,t]) => `<button class="chip ${(st.svcTaxed === 0 ? 0 : 1) === k ? 'on' : ''}" onclick="setRule('svcTaxed',${k})">${t}</button>`).join('')}</div></label>
         <label class="full">お会計の端数<div class="chips" style="margin-top:4px">${[['round','四捨五入'],['floor','切り捨て'],['ceil','切り上げ']].map(([k,t]) => `<button class="chip ${(st.round || 'round') === k ? 'on' : ''}" onclick="setRule('round','${k}')">${t}</button>`).join('')}
           <select style="width:auto;margin-left:6px" onchange="setRule('roundUnit',+this.value)">${[1,10,100,1000].map(u => `<option value="${u}" ${(+st.roundUnit||1) === u ? 'selected' : ''}>${u}円単位</option>`).join('')}</select></div></label>
@@ -1790,6 +1846,11 @@ function fillDemo() {
     const guests = Math.round((12 + rnd * 8) * boost), count = Math.max(3, Math.round(guests / 2.3)), total = Math.round(guests * (24000 + rnd * 9000) / 100) * 100;
     const card = Math.round(total * (0.35 + rnd * 0.2) / 100) * 100, qr = Math.round(total * 0.08 / 100) * 100;
     const h = { date, count, guests, total, csv: '', work, cs, pays: { 現金: total - card - qr, カード: card, その他: qr }, closedAt: at(10, 0), demo: true, note };
+    if (d <= 8) { const on = Object.keys(cs), L = tableNames(), V = Array.from({ length: Math.min(count, 9) }, (_, j) => { const a = on[j % on.length], b = on[(j + 1) % on.length], st = at(1 + Math.floor(j / 2), (j * 17 + d * 5) % 50), by = ['ボーイA', 'ボーイB'][j % 2];
+        const it = (id, c, q, m) => { const x = S.menu.find(y => y.id === id) || S.menu[0]; return { menuId: x.id, name: x.name, price: x.price, cat: x.cat, qty: q, castId: c, t: st + m * 60000, by }; };
+        const v = { id: 'd' + date + j, table: L[(j * 3 + d) % L.length], guests: 1 + (j + d) % 4, start: st, stopAt: st + (55 + j % 3 * 30) * 60000, ext: j % 3, by, noms: j % 4 === 3 ? [] : [{ castId: a, type: j % 2 ? '場内指名' : '本指名', t: st + 120000, by }], items: [it('cd', a, 1 + j % 3, 8), it('cd', b, 1, 20), ...(j % 4 === 1 ? [it('mo', j === 1 ? null : a, 1, 30)] : []), ...(j % 3 === 2 ? [it('sb', null, 1, 12)] : [])] };
+        const c = calc(v), m = ['現金', 'カード', '現金', '電子マネー・QR'][j % 4]; return { ...v, end: v.stopAt, ...c, cardFee: 0, cashier: '店長', pay: m === '電子マネー・QR' ? 'その他' : m, payInfo: { m, cash: m === '現金' ? c.total : 0, card: m === 'カード' ? c.total : 0, fee: 0, brand: m === 'カード' ? 'VISA' : '', qr: m === '電子マネー・QR' ? 'PayPay' : '', qrAmt: m === '電子マネー・QR' ? c.total : 0, got: 0 } }; }), k = castStats(V);
+      Object.assign(h, { count: V.length, guests: V.reduce((a, v) => a + v.guests, 0), total: V.reduce((a, v) => a + v.total, 0), cs: countsOf(k), castSales: salesOf(k), pays: paysOf(V), slips: slipsOf(V), names: namesOf(V), tc: tableChamp(V) }); }
     S.history = S.history.filter(x => x.date !== date); S.history.push(h); paths.push('history/' + date);
   }
   S.history.sort((a, b) => a.date < b.date ? -1 : 1);
@@ -1798,7 +1859,7 @@ function fillDemo() {
 
 /* ---------- ボタンから呼ぶ関数 ---------- */
 Object.assign(window, { $, go, uid, save, render, renderNav, renderSheet, renderCasts, renderSettings, setPayPeriod, copyPay, setPayTab, createRates, payLogin, payLogout, setRule, setRate, changePin, setPeopleTab, editStaff, saveStaff, closeModal, pickStaff, setStaff,
-  startVisit, doStart, openSheet, closeSheet, setDrink, plusDrink, minusDrink, seatPicker, unseat, addItem, delItem, addNom, delNom, setExt, editGuests, moveTable, doMove, checkout, doCheckout,
+  openDay, closeDaySel, startVisit, doStart, openSheet, closeSheet, setDrink, plusDrink, minusDrink, seatPicker, unseat, addItem, delItem, addNom, delNom, setExt, editGuests, moveTable, doMove, checkout, doCheckout,
   clockIn, clockOut, undoOut, pkey, toggleEdit, setFloorMode, addLay, renameLay, shapeLay, sizeLay, dupLay, delLay, resetLayout, autoAsk, autoStep, autoType, autoShow, autoApply, undoLayout, autoLayout, editCast, saveCast, exportCSV, closeDay, setNum, resetAll, fillDemo, ask,
   setPayRule, newDay, quickExt, quickSeat, doQuickSeat, resvList, resvEdit, resvSave, resvDel, resvGo, resumeClock, editMemo, saveMemo, editDisc, saveDisc, addExtPay, showGuest, reopenAsk, reopen, showSlip, setReg, setFloat, delMenu, addExtra, setExtra, delExtra, addExItem,
   addSampleStock, stockFromMenu, stockMove, stockMoveSave, stockLog, stockEdit, stockSave, stockDel, copyOrder });
