@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>NightPOS 無料お試し</title><link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--night:#070b1e;--sofa:#18235a;--gold:#ecc878;--pale:#fbf7ec;--ink:#141a33;--sub:#555b76;--line:#141a332b}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:var(--pale);color:var(--ink);font:17px/1.75 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;word-break:auto-phrase;-webkit-text-size-adjust:100%}p{margin:0}
+footer{text-align:center;font-size:15px;padding:22px 18px 30px;border-top:1px solid var(--line)}footer a{color:inherit}.try{background:#ffe08a;color:#3a2200;text-align:center;font-size:14px;font-weight:700;padding:7px 16px}
+header{background:var(--night);color:#fff;padding:0 max(5vw,18px)}header div{max-width:1040px;margin:auto;min-height:62px;display:flex;align-items:center;justify-content:space-between}header a{color:var(--gold);text-decoration:none;font-weight:900;font-size:22px}.lg{display:block;height:36px;width:auto}header a+a{font-size:15px;color:#dfe3f5;font-weight:500}
+main{max-width:1040px;margin:auto;padding:34px max(4vw,18px) 80px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:48px;align-items:start}main.wide{grid-template-columns:minmax(0,660px);justify-content:center}
+h1{font:700 clamp(27px,4vw,38px)/1.4 "Shippori Mincho B1","Hiragino Mincho ProN",serif;margin:8px 0 22px;color:var(--sofa);text-wrap:balance}h1:focus{outline:none}.st{font-weight:700;color:var(--sub);font-size:15px}
+.bar{height:6px;border-radius:9px;background:#e6dcc0;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sofa);transition:width .3s}
+label.f{display:block;font-weight:700;margin:20px 0 0}label.f small{display:block;font-size:15px;font-weight:400;color:var(--sub)}input[type=text],input[type=email]{width:100%;min-height:54px;font:inherit;margin-top:6px;padding:10px 15px;border:1.5px solid #9a8c68;border-radius:12px;background:#fff;color:var(--ink)}
+input[aria-invalid=true]{border-color:#b3122e;background:#fff3f3}.er{color:#b3122e;font-weight:700;font-size:15px}
+.cnt{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:20px}.cnt b{display:block}.stp{display:flex;align-items:center;gap:12px;margin-top:6px}.stp button{width:50px;height:50px;border-radius:50%;border:1.5px solid var(--sofa);background:none;color:var(--sofa);font-size:24px;line-height:1;cursor:pointer}.stp button:hover{background:#fff}.stp output{font-size:38px;font-weight:900;min-width:1.4em;text-align:center;line-height:1.2}
+fieldset{border:0;padding:0;margin:26px 0 0}legend{font-weight:700;padding:0;margin-bottom:8px}.opt{display:grid;grid-template-columns:1fr 1fr;gap:12px}.opt label{display:block;border:2px solid #d2c39a;border-radius:14px;padding:14px 16px;cursor:pointer;background:#fff}.opt label:has(:checked){border-color:#b98a35;background:#fff;box-shadow:0 0 0 1px #b98a35}.opt input{accent-color:var(--sofa);width:18px;height:18px;vertical-align:-3px;margin:0 6px 0 0}.opt b{font-size:18px}.opt span{display:block;font-size:15px;color:var(--sub)}
+.btn{display:block;width:100%;min-height:58px;margin-top:30px;border:0;border-radius:99px;background:linear-gradient(135deg,#fbe9b7,#dcae55 55%,#f3d58c);color:#1b1405;font-family:inherit;font-size:18px;font-weight:900;line-height:1.4;cursor:pointer;text-align:center;text-decoration:none;padding:16px}.btn:hover{filter:brightness(1.06)}.back{background:none;border:0;font:inherit;color:var(--sub);text-decoration:underline;cursor:pointer;min-height:44px;margin-top:10px;padding:0}
+:focus-visible{outline:3px solid #18235a;outline-offset:3px}
+aside{background:linear-gradient(#18235a,#070b1e);box-shadow:0 0 0 1px #c99a45;color:#fff;border-radius:20px;padding:26px;position:sticky;top:20px}aside .p{font-weight:700;color:var(--gold);font-size:20px}aside .z{font-size:16px;margin-top:14px;border-top:1px solid #c99a4580;padding-top:14px}aside .z b{display:block;font-size:40px;line-height:1.3;font-weight:900}.fr{background:linear-gradient(135deg,#fbe9b7,#dcae55 55%,#f3d58c);color:#1b1405;border-radius:14px;padding:12px 10px 14px;margin-top:16px;text-align:center;font-weight:900;font-size:24px;line-height:1;white-space:nowrap}.fr b{font-size:56px;letter-spacing:-.04em;margin-right:2px}.fr em{font-style:normal;font-size:38px;margin-left:4px}.fr.top{display:none}aside small{display:block;color:#cdd3ec;font-size:15px;line-height:1.7}
+.map{position:relative;aspect-ratio:100/60;margin:16px 0 0;background:#0b1130;border-radius:12px;overflow:hidden}.map i{position:absolute;border-radius:26%;background:#3a4a9c}.map i.v{border-radius:50%;background:var(--gold)}.map i.d{border:1px dashed #6b78b5;background:none;border-radius:3px}
+dl{margin:0;border-top:1px solid var(--line)}dl div{display:grid;grid-template-columns:9.5em 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}dt{color:var(--sub)}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.ag{display:flex;gap:12px;margin-top:22px;font-weight:700;cursor:pointer}.ag input{width:24px;height:24px;flex:none;accent-color:var(--sofa);margin:3px 0 0}details{margin-top:18px;background:#fff;border-radius:12px;padding:4px 18px}summary{cursor:pointer;font-weight:700;padding:12px 0}details ul{margin:0 0 16px;padding-left:1.2em;font-size:16px}
+.box{border:1.5px dashed #b98a35;border-radius:16px;padding:20px 22px;background:#fff}.ok{font-size:20px;font-weight:700}ol{padding-left:1.4em;margin:14px 0 0}
+@media(max-width:860px){.fr.top{display:block;margin:0 0 20px}main,main.wide{grid-template-columns:minmax(0,1fr);gap:26px}aside{position:static;order:2}}@media(max-width:480px){.opt{grid-template-columns:1fr}dl div{grid-template-columns:1fr;gap:0}}
+:has(>wbr){word-break:keep-all;overflow-wrap:anywhere}p,li,dd,small,h1{text-wrap:balance}
+.tr{background:#fff;border-radius:14px;padding:20px 22px;margin:22px 0}.tr h2{font-size:18px;margin:0 0 10px}.tr ul{margin:0;padding-left:1.3em}.tr li{margin:6px 0;line-height:1.7}</style></head><body>
+<div class="try">練習版です。<wbr>契約も<wbr>請求も<wbr>発生しません。<wbr>入力した<wbr>内容はどこにも<wbr>送信されません。</div>
+<header><div><a href="index.html"><img class="lg" src="img/logo_row.webp" width="508" height="96" alt="NightPOS"></a><a href="index.html#ryoukin">プランの<wbr>説明に<wbr>戻る</a></div></header>
+<main id="main"><form id="form" novalidate><div class="fr top"><b>14</b>日間<em>無料</em></div><div class="st" id="st"></div><div class="bar"><i id="bar"></i></div>
+<section data-s="1"><h1 tabindex="-1">お店の<wbr>ことを<wbr>教えてください</h1><fieldset id="type" style="margin:0"><legend>お店の<wbr>種類</legend><div class="opt" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label><input type="radio" name="t" value="キャバクラ"><b>キャバクラ</b></label><label><input type="radio" name="t" value="ホストクラブ"><b>ホストクラブ</b></label><label><input type="radio" name="t" value="ラウンジ"><b>ラウンジ</b></label></div><div class="er" id="e_type" role="alert"></div></fieldset><label class="f" for="shop">お店の<wbr>名前</label><input type="text" id="shop" maxlength="30" autocomplete="organization"><div class="er" id="e_shop" role="alert"></div>
+<div class="cnt"><div><b>卓の<wbr>数<wbr>（BOXと<wbr>VIPの<wbr>合計）</b><div class="stp"><button type="button" data-k="n" data-d="-1" aria-label="卓を1つ減らす">−</button><output id="o_n"></output><button type="button" data-k="n" data-d="1" aria-label="卓を1つ増やす">＋</button></div></div><div><b>そのうち<wbr>VIP</b><div class="stp"><button type="button" data-k="v" data-d="-1" aria-label="VIPを1つ減らす">−</button><output id="o_v"></output><button type="button" data-k="v" data-d="1" aria-label="VIPを1つ増やす">＋</button></div></div></div></section>
+<section data-s="2" hidden><h1 tabindex="-1">お名前を<wbr>教えてください</h1><label class="f" for="name">お名前</label><input type="text" id="name" maxlength="40" autocomplete="name"><div class="er" id="e_name" role="alert"></div><label class="f" for="mail">メールアドレス <small>ログインと、<wbr>無料期間の<wbr>お知らせに<wbr>使います</small></label><input type="email" id="mail" maxlength="100" autocomplete="email" inputmode="email"><div class="er" id="e_mail" role="alert"></div></section>
+<section data-s="3" hidden><h1 tabindex="-1">内容を<wbr>確かめてください</h1><dl id="sum"></dl><div class="tr"><h2>14日間<wbr>無料トライアルに<wbr>ついて</h2><ul><li>14日間、<wbr>すべての機能を<wbr>無料で<wbr>使えます。</li><li>自動で<wbr>有料には<wbr>なりません。<wbr>14日間で<wbr>終わります。</li><li>続けて<wbr>使うときだけ、<wbr>プランを<wbr>選びます。</li><li>使わないときは、<wbr>何もしなくて<wbr>大丈夫です。</li></ul></div><label class="ag"><input type="checkbox" id="agree"><span>14日間<wbr>無料トライアルに<wbr>同意します</span></label><div class="er" id="e_agree" role="alert"></div></section>
+<button class="btn" id="next">次へ</button><button type="button" class="back" id="back">前に戻る</button></form>
+<aside aria-live="polite"><div class="p" id="a_p"></div><small id="a_n"></small><div class="map" id="map" aria-hidden="true"></div><div class="fr"><b>14</b>日間<em>無料</em></div><div class="z">今日の<wbr>お支払い<b>0円</b><small id="a_t"></small></div></aside>
+<div id="done" hidden><h1 tabindex="-1">登録できました</h1><p class="ok" id="d_t"></p><p style="margin-top:12px" id="d_s"></p><button type="button" class="btn big" id="kaishi">14日間<wbr>無料トライアルを<wbr>開始する</button><p style="margin-top:10px;text-align:center;font-size:15px">押した<wbr>日が<wbr>1日目です。<wbr>今日の<wbr>お支払いは<wbr>0円です。</p><p style="margin-top:16px;text-align:center"><a href="sousa.html" style="color:inherit;font-weight:700">先に<wbr>操作動画と<wbr>説明書を<wbr>見る<wbr>（日数は<wbr>減りません）</a></p><div class="box" style="margin-top:30px"><b>最初に<wbr>する<wbr>こと</b><ol><li>「在籍・<wbr>出勤」で、<wbr>キャストの<wbr>名前を<wbr>登録する</li><li>「料金・<wbr>設定」で、<wbr>セット料金と<wbr>メニューを<wbr>直す</li><li>「事務管理」で、<wbr>暗証番号を<wbr>変える<wbr>（最初は<wbr>1234）</li></ol></div></div></main>
+<footer>運営会社：<a href="https://www.haretobare.com/" target="_blank" rel="noopener">合同会社晴々</a></footer>
+<script>{
+const $=i=>document.getElementById(i),yen=x=>x.toLocaleString('ja-JP')+'円',P=[['スピカ',4,9800],['カペラ',10,14800],['リゲル',18,19800]];
+function autoLayout(total, vip, deco) {
+  const X = 3, Y = 3, W = 94, H = deco ? 47 : 54, G = 2, box = total - vip, L = [];
+  // n卓を幅w・高さhに並べるとき、一番大きく置ける列の数を選ぶ
+  const fit = (n, w, h) => { let b = null;
+    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c), cw = w / c, ch = h / rows, tw = Math.min(17, cw - G, (ch - G) * 1.3), th = Math.min(14, ch - G, tw / 1.1);
+      if (tw > 0 && th > 0 && (!b || tw * th > b.tw * b.th + .01)) b = { c, rows, cw, ch, tw, th }; }
+    return b; };
+  let best = null;
+  if (!vip) best = { vw: 0, g: fit(box, W, H), score: 1 };
+  else for (let c = 1; c <= vip; c++) for (let d = 5; d <= 17; d++) {
+    const rows = Math.ceil(vip / c), vw = box ? c * (d + G) : W; if (rows * (d + G) > H || c * (d + G) > W) continue;
+    const g = box ? fit(box, W - vw, H) : null; if (box && !g) continue;
+    const score = box ? Math.min(d, g.tw) + Math.min(d, g.th) * .5 : d; if (!best || score > best.score) best = { c, rows, d, vw, g, score };
+  }
+  const put = (id, name, shape, cx, cy, w, h) => { w = Math.floor(w); h = Math.floor(h); L.push({ id, kind: 'table', name, shape, x: Math.round((cx - w / 2) * 10) / 10, y: Math.round((cy - h / 2) * 10) / 10, w, h }); };
+  if (box) { const g = best.g; for (let i = 0; i < box; i++) put('L' + (i + 1), String(i + 1), 'rect', X + (i % g.c + .5) * g.cw, Y + (Math.floor(i / g.c) + .5) * g.ch, g.tw, g.th); }
+  if (vip) { const cw = best.vw / best.c, ch = H / best.rows, x0 = X + W - best.vw; for (let i = 0; i < vip; i++) put('LV' + (i + 1), 'VIP' + (i + 1), 'circle', x0 + (i % best.c + .5) * cw, Y + (Math.floor(i / best.c) + .5) * ch, best.d, best.d); }
+  if (deco) L.push({ id: 'LD1', kind: 'deco', name: 'カウンター', shape: 'rect', x: 4, y: 52, w: 50, h: 6 }, { id: 'LD2', kind: 'deco', name: 'レジ', shape: 'rect', x: 58, y: 52, w: 14, h: 6 }, { id: 'LD3', kind: 'deco', name: '入口', shape: 'rect', x: 80, y: 52, w: 16, h: 6 });
+  return L;
+}
+const trial=()=>{let o=null;try{o=JSON.parse(localStorage.getItem('nightpos-start'))}catch{}if(!o||!o.shop)return null;if(o.wait)o.id=Date.now();
+// 「トライアルを開始する」を押した日を1日目として14日間。?day=14 で「14日目」の見え方を試せる（練習用）
+const d0=new Date(+o.id),add=n=>new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+n),k=+new URLSearchParams(location.search).get('day'),t=Number.isInteger(k)&&k>0&&k<61?k:0;
+const now=t?new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+t-1,20):new Date(),end=add(13),first=add(14),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()),left=Math.round((end-mid)/864e5)+1;
+// 夜の営業中に止まらないよう、止めるのは15日目の正午から
+const lock=new Date(first.getFullYear(),first.getMonth(),first.getDate(),12);
+// 解約したお店は、次の更新日の前日まで使える（止めるのは、その次の日の正午）
+const paid=o.status==='paid',un=paid&&o.until?new Date(+o.until):null,ended=!!un&&now>=new Date(un.getFullYear(),un.getMonth(),un.getDate()+1,12);
+// 次の更新日（契約した日から、1か月ごと・1年ごと）
+const next=()=>{const f=new Date(+o.from||first),st=o.y?12:1;for(let k=st;;k+=st){const l=new Date(f.getFullYear(),f.getMonth()+k+1,0).getDate(),x=new Date(f.getFullYear(),f.getMonth()+k,Math.min(f.getDate(),l));if(x>mid)return x}};
+return{o,wait:!!o.wait,paid,un,ended,next,now:mid,end,first,left,over:left<1,locked:paid?ended:now>=lock,q:t?'?day='+t:'',md:d=>`${d.getMonth()+1}月${d.getDate()}日`,jp:d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`}};
+// 登録だけでは始まらない。開始のボタンを押した日が1日目になる
+const startTrial=()=>{try{const o=JSON.parse(localStorage.getItem('nightpos-start'));if(o&&o.wait){delete o.wait;o.id=Date.now();localStorage.setItem('nightpos-start',JSON.stringify(o))}}catch{}location.href='my.html'};
+
+const q=+new URLSearchParams(location.search).get('n'),A={n:Number.isInteger(q)&&q>0&&q<41?q:10,v:0};A.v=A.n<5?0:A.n<11?2:A.n<19?3:4;
+// 無料は「開始する」を押した日を入れて14日間。自動で有料にはならない（14日目に plan.html で選ぶ）
+const FREE=14,addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const jp=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+const plan=()=>{const i=P.findIndex(p=>A.n<=p[1]),p=P[i<0?2:i],add=Math.max(0,A.n-18),m=p[2]+add*1000,end=addDays(new Date(),FREE-1);return{name:p[0]+'プラン'+(add?`＋${add}卓`:''),m,end}};
+window._t={addDays,plan,A};
+let s=1;const TT=['お店','お名前','内容の確認'];
+const draw=()=>{const p=plan();$('o_n').textContent=A.n;$('o_v').textContent=A.v;
+$('a_p').textContent=p.name;$('a_n').textContent=`全部で${A.n}卓（うちVIP ${A.v}卓）`;$('a_t').textContent=`開始した日から14日間無料。自動で有料にはなりません。続けるときは月額 ${yen(p.m)}（税別）です。`;
+$('map').innerHTML=autoLayout(A.n,A.v,true).map(k=>`<i class="${k.kind==='deco'?'d':k.shape==='circle'?'v':''}" style="left:${k.x}%;top:${k.y/.6}%;width:${k.w}%;height:${k.h/.6}%"></i>`).join('')};
+const step=(x,f)=>{s=x;document.querySelectorAll('section').forEach(e=>e.hidden=+e.dataset.s!==s);$('st').textContent=`${s}／3　${TT[s-1]}`;$('bar').style.width=s/3*100+'%';$('back').hidden=s===1;$('next').textContent=s===3?'登録する':'次へ';
+if(s===3){const p=plan(),d=$('sum');d.textContent='';for(const[a,b]of[['お店の種類',ty()],['お店の名前',$('shop').value.trim()],['卓の数',`${A.n}卓（うちVIP ${A.v}卓）`],['お名前',$('name').value.trim()],['メール',$('mail').value.trim()],['無料の期間','「開始する」を押した日から14日間'],['今日のお支払い','0円（カードの登録もいりません）'],['14日間の後','続けて使うときだけ、プランを選びます']]){const w=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=a;v.textContent=b;w.append(t,v);d.append(w)}}
+if(f){scrollTo(0,0);document.querySelector(`section[data-s="${s}"] h1`).focus()}};
+const ty=()=>document.querySelector('[name=t]:checked')?.value||'';
+const need=(id,bad,msg)=>{$('e_'+id).textContent=bad?msg:'';$(id).setAttribute('aria-invalid',!!bad);return bad?id:null};
+$('form').onsubmit=e=>{e.preventDefault();let b=[];
+if(s===1)b=[need('type',!ty(),'お店の種類を選んでください。'),need('shop',!$('shop').value.trim(),'お店の名前を入れてください。')];
+if(s===2)b=[need('name',!$('name').value.trim(),'お名前を入れてください。'),need('mail',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('mail').value.trim()),'メールアドレスの形を確かめてください。例：name@example.com')];
+if(s===3)b=[need('agree',!$('agree').checked,'同意のチェックを入れると進めます。')];
+b=b.filter(Boolean);if(b.length)return(b[0]==='type'?document.querySelector('[name=t]'):$(b[0])).focus();if(s<3)return step(s+1,1);
+const p=plan();try{localStorage.setItem('nightpos-start',JSON.stringify({id:Date.now(),shop:$('shop').value.trim(),t:ty(),n:A.n,v:A.v,wait:1}))}catch{}
+$('d_t').textContent=`${$('shop').value.trim()}　${p.name}`;$('d_s').textContent=`ボタンを押すと、14日間の無料トライアルが始まります。今日押すと、${jp(p.end)}まで使えます。続けて使うときだけ、プランを選びます。14日目に、画面でお知らせします（練習版のため、実際の契約はしていません）。`;
+$('form').hidden=true;document.querySelector('aside').hidden=true;$('main').className='wide';$('done').hidden=false;scrollTo(0,0);$('done').querySelector('h1').focus()};
+for(const i of['shop','name','mail','agree'])$(i).addEventListener('input',()=>need(i,false));
+document.querySelectorAll('[name=t]').forEach(r=>r.onchange=()=>need('type',false));
+$('back').onclick=()=>step(s-1,1);
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{A[b.dataset.k]+=+b.dataset.d;A.n=Math.max(1,Math.min(40,A.n));A.v=Math.max(0,Math.min(A.n,A.v));draw()});
+$('kaishi').onclick=startTrial;draw();step(1);
+}</script><script>{/* あとから入る文章にも、切れ目を入れる */
+const R=/(?<=[、。ぁ-ん）」])(?=[^ぁ-ん、。）」〜ー\s])(?<![おご])/u,S='[id^=a_],[id^=c_],[id^=q_],[id^=d_],[id^=w_],#sum dd,#ps',f=()=>{O.disconnect();document.querySelectorAll(S).forEach(e=>{if(e.children.length||e.tagName==='A'||e.tagName==='INPUT'||!e.textContent)return;const p=e.textContent.split(R);if(p.length<2)return;e.replaceChildren(...p.flatMap((x,i)=>i?[document.createElement('wbr'),x]:[x]))});O.observe(document.body,{childList:true,subtree:true,characterData:true})},O=new MutationObserver(f);f()}</script></body></html>
